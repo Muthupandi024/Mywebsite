@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useSettings } from "../../context/SettingsContext";
 import { CustomCursor } from "../common/CustomCursor";
 import { ParticleBackground } from "../common/ParticleBackground";
+import { PortfolioChatbot } from "../common/PortfolioChatbot";
 import { ScrollProgress } from "../common/ScrollProgress";
 import { Footer } from "./Footer";
 import { Navbar } from "./Navbar";
@@ -39,6 +40,7 @@ export const PublicLayout: React.FC = () => {
         </motion.div>
       </main>
       <Footer />
+      <PortfolioChatbot />
     </div>
   );
 };
