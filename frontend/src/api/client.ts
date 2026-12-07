@@ -6,6 +6,15 @@ export function getCookie(name: string): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+let csrfToken: string | null = null;
+
+function syncCsrfFromResponse(res: Response): void {
+  const nextToken = res.headers.get("X-CSRF-Token");
+  if (nextToken) {
+    csrfToken = nextToken;
+  }
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -52,7 +61,7 @@ export async function apiRequest<T>(
   }
 
   if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
-    const csrf = getCookie("portfolio_csrf_token");
+    const csrf = csrfToken || getCookie("portfolio_csrf_token");
     if (csrf) {
       headers.set("X-CSRF-Token", csrf);
     }
@@ -65,6 +74,8 @@ export async function apiRequest<T>(
     credentials: "include",
   });
 
+  syncCsrfFromResponse(res);
+
   if (
     res.status === 401 &&
     retryOnAuth &&
@@ -76,12 +87,17 @@ export async function apiRequest<T>(
       credentials: "include",
     });
     if (refreshRes.ok) {
+      syncCsrfFromResponse(refreshRes);
       return apiRequest<T>(path, options, false);
     }
   }
 
   if (!res.ok) {
     throw new ApiError(await parseErrorMessage(res), res.status);
+  }
+
+  if (path.includes("/auth/logout")) {
+    csrfToken = null;
   }
 
   if (res.status === 204) {

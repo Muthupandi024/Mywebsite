@@ -48,6 +48,7 @@ def _set_auth_cookies(response: Response, user: AdminUser) -> None:
     access_token = create_access_token(user.id, user.role)
     refresh_token = create_refresh_token(user.id, user.role)
     csrf_token = generate_csrf_token()
+    response.headers["X-CSRF-Token"] = csrf_token
 
     cookie_kwargs = {
         "httponly": True,
@@ -165,9 +166,16 @@ def logout(response: Response) -> dict:
 
 
 @router.get("/status", response_model=AuthStatusResponse)
-def auth_status(admin: AdminUser | None = Depends(get_optional_admin)) -> AuthStatusResponse:
+def auth_status(
+    request: Request,
+    response: Response,
+    admin: AdminUser | None = Depends(get_optional_admin),
+) -> AuthStatusResponse:
     if not admin:
         return AuthStatusResponse(authenticated=False, user=None)
+    csrf_token = request.cookies.get(CSRF_COOKIE_NAME)
+    if csrf_token:
+        response.headers["X-CSRF-Token"] = csrf_token
     return AuthStatusResponse(authenticated=True, user=AdminUserOut.model_validate(admin))
 
 

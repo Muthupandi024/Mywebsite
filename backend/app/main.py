@@ -41,6 +41,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "X-CSRF-Token", "Accept"],
+    expose_headers=["X-CSRF-Token"],
 )
 
 settings.upload_path.mkdir(parents=True, exist_ok=True)
