@@ -1,12 +1,14 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Github, Linkedin, Mail, MapPin, ShieldCheck } from "lucide-react";
+import { getLatestContactLinks } from "../../api/client";
 import { useSettings } from "../../context/SettingsContext";
 
 export const Footer: React.FC = () => {
   const { bundle } = useSettings();
   const profile = bundle?.profile;
   const contact = bundle?.contact_info;
+  const { githubUrl, linkedinUrl, location } = getLatestContactLinks(profile, contact);
 
   return (
     <footer className="border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-void/80 backdrop-blur-md mt-20">
@@ -48,7 +50,7 @@ export const Footer: React.FC = () => {
             <div className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
               <p className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-electric-400 shrink-0" />
-                <span>{contact?.location || profile?.location || "Sivakasi, Tamil Nadu, India"}</span>
+                <span>{location || "Sivakasi, Tamil Nadu, India"}</span>
               </p>
               {contact?.email && (
                 <a
@@ -60,9 +62,9 @@ export const Footer: React.FC = () => {
                 </a>
               )}
               <div className="flex items-center gap-3 pt-2">
-                {(contact?.github_url || profile?.github_url) && (
+                {githubUrl && (
                   <a
-                    href={contact?.github_url || profile?.github_url || "#"}
+                    href={githubUrl}
                     target="_blank"
                     rel="noreferrer"
                     aria-label="GitHub"
@@ -71,9 +73,9 @@ export const Footer: React.FC = () => {
                     <Github className="w-4 h-4" />
                   </a>
                 )}
-                {(contact?.linkedin_url || profile?.linkedin_url) && (
+                {linkedinUrl && (
                   <a
-                    href={contact?.linkedin_url || profile?.linkedin_url || "#"}
+                    href={linkedinUrl}
                     target="_blank"
                     rel="noreferrer"
                     aria-label="LinkedIn"

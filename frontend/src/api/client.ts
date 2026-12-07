@@ -29,6 +29,41 @@ export function resolveMediaUrl(url: string | null | undefined): string | null {
   return `${API_BASE}${url}`;
 }
 
+export function getLatestContactLinks(
+  profile?: {
+    github_url?: string | null;
+    linkedin_url?: string | null;
+    location?: string | null;
+    updated_at?: string;
+  } | null,
+  contact?: {
+    github_url?: string | null;
+    linkedin_url?: string | null;
+    location?: string | null;
+    updated_at?: string;
+  } | null
+): {
+  githubUrl: string | null;
+  linkedinUrl: string | null;
+  location: string | null;
+} {
+  const profileTime = profile?.updated_at ? Date.parse(profile.updated_at) : 0;
+  const contactTime = contact?.updated_at ? Date.parse(contact.updated_at) : 0;
+  const preferProfile = profileTime >= contactTime;
+
+  return {
+    githubUrl: preferProfile
+      ? profile?.github_url || contact?.github_url || null
+      : contact?.github_url || profile?.github_url || null,
+    linkedinUrl: preferProfile
+      ? profile?.linkedin_url || contact?.linkedin_url || null
+      : contact?.linkedin_url || profile?.linkedin_url || null,
+    location: preferProfile
+      ? profile?.location || contact?.location || null
+      : contact?.location || profile?.location || null,
+  };
+}
+
 async function parseErrorMessage(res: Response): Promise<string> {
   try {
     const data = await res.json();
@@ -72,6 +107,7 @@ export async function apiRequest<T>(
     method,
     headers,
     credentials: "include",
+    cache: options.cache ?? "no-store",
   });
 
   syncCsrfFromResponse(res);

@@ -98,6 +98,7 @@ export const CertificatesPanel: React.FC = () => {
     setItems(next.map((it, i) => ({ ...it, display_order: i + 1 })));
     try {
       await adminApi.reorderCertificates(payload);
+      await reloadBundle();
       showToast("Order updated.", "success");
     } catch {
       await load();

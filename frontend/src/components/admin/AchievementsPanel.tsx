@@ -97,6 +97,7 @@ export const AchievementsPanel: React.FC = () => {
     setItems(next.map((it, i) => ({ ...it, display_order: i + 1 })));
     try {
       await adminApi.reorderAchievements(payload);
+      await reloadBundle();
       showToast("Order updated.", "success");
     } catch {
       await load();

@@ -165,6 +165,14 @@ def admin_update_profile(payload: ProfileUpdate, db: Session = Depends(get_db)) 
     else:
         for k, v in data.items():
             setattr(profile, k, v)
+
+    contact = db.query(ContactInfo).first()
+    if contact:
+        contact.github_url = data.get("github_url")
+        contact.linkedin_url = data.get("linkedin_url")
+        if data.get("location"):
+            contact.location = data["location"]
+
     db.commit()
     db.refresh(profile)
     return ProfileOut.model_validate(profile)
@@ -525,6 +533,14 @@ def admin_update_contact_info(
     else:
         for k, v in data.items():
             setattr(info, k, v)
+
+    profile = db.query(Profile).first()
+    if profile:
+        profile.github_url = data.get("github_url")
+        profile.linkedin_url = data.get("linkedin_url")
+        if data.get("location"):
+            profile.location = data["location"]
+
     db.commit()
     db.refresh(info)
     return ContactInfoOut.model_validate(info)

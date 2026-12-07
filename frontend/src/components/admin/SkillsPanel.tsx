@@ -112,6 +112,7 @@ export const SkillsPanel: React.FC = () => {
     setItems(next.map((it, i) => ({ ...it, display_order: i + 1 })));
     try {
       await adminApi.reorderSkills(payload);
+      await reloadBundle();
       showToast("Order updated.", "success");
     } catch {
       await load();

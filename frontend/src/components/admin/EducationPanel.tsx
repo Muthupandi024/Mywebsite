@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Edit2, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { adminApi } from "../../api/adminApi";
+import { useSettings } from "../../context/SettingsContext";
 import { useToast } from "../../context/ToastContext";
 import type { Education, EducationPayload } from "../../types/portfolio";
 import { ConfirmDialog } from "../common/ConfirmDialog";
@@ -23,6 +24,7 @@ const EMPTY_EDU: EducationPayload = {
 
 export const EducationPanel: React.FC = () => {
   const { showToast } = useToast();
+  const { reloadBundle } = useSettings();
   const [items, setItems] = useState<Education[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -59,6 +61,7 @@ export const EducationPanel: React.FC = () => {
       }
       setShowForm(false);
       await load();
+      await reloadBundle();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Failed to save education", "error");
     } finally {
@@ -73,6 +76,7 @@ export const EducationPanel: React.FC = () => {
       showToast("Education entry deleted.", "success");
       setDeleteTarget(null);
       await load();
+      await reloadBundle();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Delete failed", "error");
     }
@@ -87,6 +91,7 @@ export const EducationPanel: React.FC = () => {
     setItems(next.map((it, i) => ({ ...it, display_order: i + 1 })));
     try {
       await adminApi.reorderEducations(payload);
+      await reloadBundle();
       showToast("Order updated.", "success");
     } catch {
       await load();

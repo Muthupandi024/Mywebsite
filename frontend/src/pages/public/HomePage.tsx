@@ -18,7 +18,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { publicApi } from "../../api/publicApi";
-import { resolveMediaUrl } from "../../api/client";
+import { getLatestContactLinks, resolveMediaUrl } from "../../api/client";
 import { useSettings } from "../../context/SettingsContext";
 import { useToast } from "../../context/ToastContext";
 import type { Achievement, Project } from "../../types/portfolio";
@@ -38,6 +38,7 @@ export const HomePage: React.FC = () => {
   const profile = bundle?.profile;
   const stats = bundle?.stats;
   const contact = bundle?.contact_info;
+  const { githubUrl, linkedinUrl, location } = getLatestContactLinks(profile, contact);
   const roles =
     profile?.animated_roles && profile.animated_roles.length > 0
       ? profile.animated_roles
@@ -75,7 +76,10 @@ export const HomePage: React.FC = () => {
       showToast("Resume PDF has not been uploaded by the owner yet.", "info");
       return;
     }
-    window.open("/api/v1/public/resume/download", "_blank", "noopener,noreferrer");
+    const downloadUrl = resolveMediaUrl("/api/v1/public/resume/download");
+    if (downloadUrl) {
+      window.open(downloadUrl, "_blank", "noopener,noreferrer");
+    }
   };
 
   if (loadingBundle && !bundle) {
@@ -96,7 +100,7 @@ export const HomePage: React.FC = () => {
         >
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-card text-xs font-mono text-electric-600 dark:text-cyber-400">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>{profile?.open_to_work ? "Available for Software Developer Roles" : profile?.location}</span>
+            <span>{profile?.open_to_work ? "B.Tech IT Student" : profile?.location}</span>
           </div>
 
           <div className="space-y-3">
@@ -165,9 +169,9 @@ export const HomePage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-4 pt-2 text-sm text-slate-600 dark:text-slate-400">
-            {(contact?.github_url || profile?.github_url) && (
+            {githubUrl && (
               <a
-                href={contact?.github_url || profile?.github_url || "#"}
+                href={githubUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 hover:text-electric-400 transition-colors"
@@ -176,9 +180,9 @@ export const HomePage: React.FC = () => {
                 GitHub
               </a>
             )}
-            {(contact?.linkedin_url || profile?.linkedin_url) && (
+            {linkedinUrl && (
               <a
-                href={contact?.linkedin_url || profile?.linkedin_url || "#"}
+                href={linkedinUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 hover:text-electric-400 transition-colors"
@@ -189,7 +193,7 @@ export const HomePage: React.FC = () => {
             )}
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="w-4 h-4 text-cyber-400" />
-              {profile?.location || "Sivakasi, Tamil Nadu, India"}
+              {location || "Sivakasi, Tamil Nadu, India"}
             </span>
           </div>
         </motion.div>
@@ -260,7 +264,7 @@ export const HomePage: React.FC = () => {
                         {profile?.full_name || "Muthupandi C"}
                       </p>
                       <p className="text-xs text-slate-400 font-mono mt-1">
-                        B.Tech IT • CGPA {profile?.cgpa || "9.17"}
+                        {profile?.degree || "B.Tech IT"} • CGPA {profile?.cgpa || "9.17"}
                       </p>
                     </div>
                   )}

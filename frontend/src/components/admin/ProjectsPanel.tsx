@@ -130,6 +130,7 @@ export const ProjectsPanel: React.FC = () => {
     setItems(next.map((it, i) => ({ ...it, display_order: i + 1 })));
     try {
       await adminApi.reorderProjects(payload);
+      await reloadBundle();
       showToast("Project order saved.", "success");
     } catch {
       await load();

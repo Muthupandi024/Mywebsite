@@ -91,6 +91,7 @@ export const ExperiencePanel: React.FC = () => {
     setItems(next.map((it, i) => ({ ...it, display_order: i + 1 })));
     try {
       await adminApi.reorderExperiences(payload);
+      await reloadBundle();
       showToast("Order updated.", "success");
     } catch {
       await load();

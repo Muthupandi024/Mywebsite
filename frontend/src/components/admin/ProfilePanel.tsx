@@ -256,7 +256,7 @@ export const ProfilePanel: React.FC = () => {
           onChange={(e) => setForm({ ...form, open_to_work: e.target.checked })}
           className="rounded border-slate-600 text-electric-500"
         />
-        Display &quot;Available for Software Developer Roles&quot; badge on Home Hero
+        Display &quot;B.Tech IT Student&quot; badge on Home Hero
       </label>
 
       <div className="pt-2">

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { CheckCircle2, Github, Linkedin, Mail, MapPin, Phone, Send } from "lucide-react";
+import { getLatestContactLinks } from "../../api/client";
 import { publicApi } from "../../api/publicApi";
 import { useSettings } from "../../context/SettingsContext";
 import { useToast } from "../../context/ToastContext";
@@ -23,6 +24,7 @@ export const ContactPage: React.FC = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const contact = bundle?.contact_info;
+  const { githubUrl, linkedinUrl, location } = getLatestContactLinks(bundle?.profile, contact);
 
   const validate = () => {
     const e: Record<string, string> = {};
@@ -106,15 +108,15 @@ export const ContactPage: React.FC = () => {
               <div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">Location</p>
                 <p className="font-medium text-sm">
-                  {contact?.location || "Sivakasi, Tamil Nadu, India"}
+                  {location || "Sivakasi, Tamil Nadu, India"}
                 </p>
               </div>
             </div>
 
             <div className="flex gap-3 pt-2">
-              {contact?.github_url && (
+              {githubUrl && (
                 <a
-                  href={contact.github_url}
+                  href={githubUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl glass-card text-sm font-medium hover:border-electric-500/50"
@@ -123,9 +125,9 @@ export const ContactPage: React.FC = () => {
                   GitHub
                 </a>
               )}
-              {contact?.linkedin_url && (
+              {linkedinUrl && (
                 <a
-                  href={contact.linkedin_url}
+                  href={linkedinUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl glass-card text-sm font-medium hover:border-electric-500/50"

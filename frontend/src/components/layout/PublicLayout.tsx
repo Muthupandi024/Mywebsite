@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
+import { useSettings } from "../../context/SettingsContext";
 import { CustomCursor } from "../common/CustomCursor";
 import { ParticleBackground } from "../common/ParticleBackground";
 import { ScrollProgress } from "../common/ScrollProgress";
@@ -10,6 +11,11 @@ import { Navbar } from "./Navbar";
 export const PublicLayout: React.FC = () => {
   const location = useLocation();
   const reduce = useReducedMotion();
+  const { reloadBundle } = useSettings();
+
+  useEffect(() => {
+    void reloadBundle();
+  }, [reloadBundle]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
