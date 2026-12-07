@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="mc-grad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6" />
+      <stop offset="50%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#040714" />
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="url(#mc-grad)" stroke-width="2.5" />
+  <path
+    d="M15 44V20L24.5 34L34 20V44M49 23.5C47.2 21.3 44.5 20 41.5 20C36.3 20 32 25.4 32 32C32 38.6 36.3 44 41.5 44C44.5 44 47.2 42.7 49 40.5"
+    stroke="url(#mc-grad)"
+    stroke-width="4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
