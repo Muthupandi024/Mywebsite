@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Tuple
 
@@ -19,6 +20,7 @@ from app.models.portfolio import (
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+logger = logging.getLogger(__name__)
 
 
 class _ChatbotEnv(BaseSettings):
@@ -224,6 +226,12 @@ def _call_gemini(
             with httpx.Client(timeout=12.0) as client:
                 res = client.post(url, params={"key": api_key}, json=payload)
             if res.status_code != 200:
+                logger.warning(
+                    "Gemini request failed: model=%s status=%s response=%s",
+                    model,
+                    res.status_code,
+                    res.text[:500],
+                )
                 continue
             data = res.json()
             parts = (
@@ -235,6 +243,7 @@ def _call_gemini(
             if text:
                 return text
         except Exception:
+            logger.exception("Gemini request error: model=%s", model)
             continue
     return None
 
@@ -251,6 +260,15 @@ def _fallback_answer(snap: Dict[str, Any], message: str) -> str:
             f"Hi! I'm {name}'s Personal Portfolio Assistant. "
             "Ask me about his projects, technical skills, internships, education/CGPA, certificates, or contact details!"
         )
+
+    if any(k in q for k in ("how are you", "howw are you", "how r u", "how are u")):
+        return f"I'm doing well! I'm {name}'s portfolio assistant. What would you like to know about him?"
+
+    if any(k in q for k in ("who are you", "what are you", "your name")):
+        return f"I'm {name}'s Personal Portfolio Assistant. I can answer questions about his projects, skills, education, and contact details."
+
+    if any(k in q for k in ("thanks", "thank you", "thank u")):
+        return f"You're welcome! Feel free to ask me anything about {name}'s portfolio."
 
     if any(k in q for k in ("project", "build", "built", "work", "hospital", "digital twin", "career")):
         projs: List[Project] = snap["projects"]
@@ -355,6 +373,8 @@ def generate_chat_reply(
         )
         if gemini_reply:
             return gemini_reply, "gemini", DEFAULT_SUGGESTIONS[:3]
+    else:
+        logger.warning("GEMINI_API_KEY is not configured; using portfolio fallback assistant.")
 
     fallback_reply = _fallback_answer(snap, message)
     return fallback_reply, "assistant", DEFAULT_SUGGESTIONS[:3]
