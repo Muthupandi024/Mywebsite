@@ -31,7 +31,10 @@ class _ChatbotEnv(BaseSettings):
     )
 
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+
+
+_DISCOVERED_MODELS_CACHE: List[str] = []
 
 
 DEFAULT_SUGGESTIONS = [
@@ -192,6 +195,45 @@ def _build_system_context(snap: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _discover_gemini_models(client: httpx.Client, api_key: str) -> List[str]:
+    """Fetch text-capable Gemini models available for the configured API key."""
+    url = "https://generativelanguage.googleapis.com/v1beta/models"
+    try:
+        res = client.get(url, headers={"x-goog-api-key": api_key})
+        if res.status_code != 200:
+            logger.warning("Gemini ListModels failed: status=%s response=%s", res.status_code, res.text[:300])
+            return []
+        raw_models = res.json().get("models", [])
+    except Exception:
+        logger.exception("Gemini ListModels error")
+        return []
+
+    excluded_tokens = ("embedding", "imagen", "veo", "tts", "audio", "aqa", "robotics", "computer-use")
+    candidates: List[str] = []
+    for m in raw_models:
+        methods = m.get("supportedGenerationMethods") or []
+        if "generateContent" not in methods:
+            continue
+        name = (m.get("name") or "").removeprefix("models/").strip()
+        lower = name.lower()
+        if "gemini" not in lower or any(tok in lower for tok in excluded_tokens):
+            continue
+        candidates.append(name)
+
+    def _priority(name: str) -> Tuple[int, str]:
+        lower = name.lower()
+        if "flash-lite" in lower:
+            return (0, name)
+        if "flash" in lower:
+            return (1, name)
+        return (2, name)
+
+    candidates.sort(key=_priority)
+    if candidates:
+        logger.info("Discovered Gemini models for API key: %s", candidates[:8])
+    return candidates
+
+
 def _call_gemini(
     api_key: str,
     model_name: str,
@@ -199,6 +241,8 @@ def _call_gemini(
     history: List[Dict[str, str]],
     user_message: str,
 ) -> str | None:
+    global _DISCOVERED_MODELS_CACHE
+
     contents = []
     for item in history[-6:]:
         role = "model" if item.get("role") == "assistant" else "user"
@@ -216,35 +260,56 @@ def _call_gemini(
         },
     }
 
-    candidates = [model_name]
-    if model_name != "gemini-2.0-flash":
-        candidates.append("gemini-2.0-flash")
+    initial_candidates: List[str] = []
+    for m in [model_name, *_DISCOVERED_MODELS_CACHE, "gemini-3.5-flash-lite", "gemini-3.8-flash"]:
+        cleaned = (m or "").removeprefix("models/").strip()
+        if cleaned and cleaned not in initial_candidates:
+            initial_candidates.append(cleaned)
 
-    for model in candidates:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        try:
-            with httpx.Client(timeout=12.0) as client:
-                res = client.post(url, params={"key": api_key}, json=payload)
-            if res.status_code != 200:
-                logger.warning(
-                    "Gemini request failed: model=%s status=%s response=%s",
-                    model,
-                    res.status_code,
-                    res.text[:500],
+    def _try_models(client: httpx.Client, models: List[str]) -> Tuple[str | None, bool]:
+        saw_not_found = False
+        for model in models:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            try:
+                res = client.post(url, headers={"x-goog-api-key": api_key}, json=payload)
+                if res.status_code != 200:
+                    if res.status_code == 404:
+                        saw_not_found = True
+                    logger.warning(
+                        "Gemini request failed: model=%s status=%s response=%s",
+                        model,
+                        res.status_code,
+                        res.text[:500],
+                    )
+                    continue
+                data = res.json()
+                parts = (
+                    data.get("candidates", [{}])[0]
+                    .get("content", {})
+                    .get("parts", [])
                 )
+                text = "".join(part.get("text", "") for part in parts).strip()
+                if text:
+                    return text, False
+            except Exception:
+                logger.exception("Gemini request error: model=%s", model)
                 continue
-            data = res.json()
-            parts = (
-                data.get("candidates", [{}])[0]
-                .get("content", {})
-                .get("parts", [])
-            )
-            text = "".join(part.get("text", "") for part in parts).strip()
-            if text:
-                return text
-        except Exception:
-            logger.exception("Gemini request error: model=%s", model)
-            continue
+        return None, saw_not_found
+
+    with httpx.Client(timeout=12.0) as client:
+        reply, saw_not_found = _try_models(client, initial_candidates)
+        if reply:
+            return reply
+
+        if saw_not_found or not _DISCOVERED_MODELS_CACHE:
+            discovered = _discover_gemini_models(client, api_key)
+            _DISCOVERED_MODELS_CACHE = discovered
+            remaining = [m for m in discovered if m not in initial_candidates][:4]
+            if remaining:
+                reply, _ = _try_models(client, remaining)
+                if reply:
+                    return reply
+
     return None
 
 
@@ -366,7 +431,7 @@ def generate_chat_reply(
         system_context = _build_system_context(snap)
         gemini_reply = _call_gemini(
             api_key=api_key,
-            model_name=env.GEMINI_MODEL.strip() or "gemini-2.5-flash",
+            model_name=env.GEMINI_MODEL.strip() or "gemini-3.5-flash-lite",
             system_prompt=system_context,
             history=history,
             user_message=message,
