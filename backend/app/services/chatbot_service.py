@@ -125,11 +125,11 @@ def _build_system_context(snap: Dict[str, Any]) -> str:
     github, linkedin, location = _resolve_social_urls(profile, contact)
 
     lines: List[str] = [
-        "You are Muthupandi C's Personal Portfolio AI Assistant.",
-        "Answer visitor and recruiter questions concisely, accurately, and politely using ONLY the portfolio facts below.",
+        "You are Muthupandi C's Personal AI Assistant.",
+        "You can answer ANY question the user asks — including general knowledge, coding/technical help, study/career advice, casual conversation, as well as questions about Muthupandi C's portfolio.",
+        "When the question is about Muthupandi C (his projects, skills, internships, education, CGPA, certificates, achievements, resume, or contact details), answer accurately using the PORTFOLIO DATA below and never invent fake personal details or credentials.",
+        "When the question is a general or technical question unrelated to Muthupandi's personal records, answer it directly, clearly, and helpfully.",
         "If the user asks in Tamil or Tanglish, reply naturally in the same style; otherwise reply in clear English.",
-        "Never invent fake projects, companies, metrics, or credentials not present in the facts below.",
-        "If asked something unrelated to Muthupandi's portfolio or unavailable in the data, politely steer back to his work or suggest reaching out via the Contact page.",
         "",
         "=== PORTFOLIO DATA ===",
     ]
@@ -255,8 +255,8 @@ def _call_gemini(
         "system_instruction": {"parts": [{"text": system_prompt}]},
         "contents": contents,
         "generationConfig": {
-            "temperature": 0.4,
-            "maxOutputTokens": 450,
+            "temperature": 0.6,
+            "maxOutputTokens": 900,
         },
     }
 

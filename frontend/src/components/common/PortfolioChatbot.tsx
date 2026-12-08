@@ -222,7 +222,7 @@ export const PortfolioChatbot: React.FC = () => {
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask about projects, skills, resume..."
+                placeholder="Ask me anything — projects, coding, general questions..."
                 maxLength={1000}
                 className="flex-1 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-electric-500"
               />
